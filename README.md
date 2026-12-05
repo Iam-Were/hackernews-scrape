@@ -1,33 +1,64 @@
-# hackernews-webscrape CLI
+# hackernews-scrape CLI
 
-Is written Node.js to web-scrape the "https://news.ycombinator.com/" 
-website to create a CLI app that returns top stories in a ranked .JSON format.
+A Node.js command-line tool that scrapes [Hacker News](https://news.ycombinator.com/) and prints the top stories as ranked JSON (2020).
 
+![Node.js](https://img.shields.io/badge/Node.js-CLI-339933) ![cheerio](https://img.shields.io/badge/parse-cheerio-e88c1f) ![commander](https://img.shields.io/badge/flags-commander-555)
 
-## How to install
- * cd into the project's directory and run:
- * npm run install-hackernews
+## How it works
 
-Note: If you don't already have NPM installed, you can get it here: https://nodejs.org/en/download/
+```mermaid
+flowchart LR
+  F["hackernews -p 40"] --> P["Pages needed<br/>ceil(40 / 30) = 2"]
+  P --> G[Fetch pages 1..n<br/>in parallel]
+  G --> J[Join the HTML]
+  J --> C[cheerio extracts<br/>title, uri, author, points, comments, rank]
+  C --> V[Validate each field]
+  V --> O[(Ranked JSON)]
+```
 
-## How to run
-Once you've installed the app, simply type any of the command flags available: 
- * hackernews --posts [number of posts]  
- * hackernews -p [number of posts]  retrieve number of posts into the terminal. 
+Each Hacker News page holds 30 stories, so the tool works out how many pages it needs, fetches them together with `Promise.all`, and keeps only stories up to the rank you asked for.
 
- Note:
- * Default number of posts returned is 30 if you run just hackernews. 
- * This CLI app is global, i.e., you can run hackernews cmd in Desktop or any other directory.
+## Output
 
-## Libraries used:
-- cheerio for HTML elements selection
-- node-fetch for fetch API
-- commander for running the program from a cmd line and allowing custom command flags
-  such as: hackernews -p 40, and hackernews --help.
+```json
+[
+  {
+    "title": "Story title",
+    "uri": "https://example.com/article",
+    "author": "someone",
+    "points": 123,
+    "comments": 45,
+    "rank": 1
+  }
+]
+```
 
-# Challenge breakdown.
+| Field | Check |
+| --- | --- |
+| `title`, `author` | Non-empty, cut to 256 characters |
+| `uri` | Must match a URI pattern |
+| `points`, `comments` | Whole numbers, never below zero |
+| `rank` | Parsed as a number |
 
-- Scrape the website. Get the raw HTML, Get one joined html for all the pages we need depending on number of posts required.
-- Extract the values  needed from retrieved html using Cheerio.
-- Validate the values. ensure that comments value is a number, uri is valid, etc.
-- Convert script into a CLI. Use commander to Add hackernews -p [num of posts] as command flags in the console (command line interface).
+## Install
+
+```bash
+cd hackernews-scrape/tl_project
+npm run install-hackernews
+```
+
+This links the command globally, so `hackernews` works from any folder. You need [Node.js and npm](https://nodejs.org/en/download/).
+
+## Use
+
+| Command | Does |
+| --- | --- |
+| `hackernews` | Top 30 stories |
+| `hackernews -p 40` or `hackernews --posts 40` | Top 40 stories (1 to 100) |
+| `hackernews --help` | Show the options |
+
+## Libraries
+
+- **cheerio** for selecting HTML elements
+- **node-fetch** for the requests
+- **commander** for the command and its flags
